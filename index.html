@@ -826,7 +826,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <input type="text" id="pPin" placeholder="Minta kode ini ke sekretaris" autocomplete="off">
         </div>
 
-        <div id="pAgendaWrap" class="hidden"><label>Hari / Sesi yang dihadiri</label><select id="pAgenda"></select></div>
+        <div id="pAgendaWrap" class="hidden"><label>Hari / Sesi yang dihadiri</label><select id="pAgenda"></select><div class="sub" id="pBatas"></div></div>
         <div id="pKodeWrap" class="hidden"><label>Kode Presensi dari Admin</label><input type="text" id="pKode" autocomplete="off"></div>
         <label>Tanda Tangan</label>
         <div class="sig-wrap">
@@ -1024,6 +1024,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <textarea id="aAgenda" rows="6" style="width:100%;font:inherit" placeholder="Tanggal | Jam | Sesi | Materi | Tempat&#10;22 Desember 2026 | 08.00 - 12.00 WITA | Sesi 1 | Judul materi | Nama ruang"></textarea>
           <button type="button" class="btn btn-gold" id="aSimpanAgenda">Simpan Agenda</button>
           <div class="sub" id="aAgendaMsg"></div>
+          <div class="batasSesi"></div>
           <label>Kode Presensi Peserta (kosongkan jika tidak wajib)</label>
           <input type="text" id="aKode" autocomplete="off">
           <button type="button" class="btn btn-gold" id="aSimpanKode">Simpan Kode</button>
@@ -1644,9 +1645,53 @@ var firebaseConfig = {
     if([...el.options].some(o=>o.value===v)) el.value = v;
   }
 
+  // ---- batas waktu presensi (tanda tangan) per sesi ----
+  function windowSesi(agendaId){
+    const a = agendaList().find(x=>x.id===agendaId);
+    if(!a) return { ok:true };
+    const now = new Date();
+    const nama = [a.tanggal, a.sesi].filter(Boolean).join(' - ') || 'ini';
+    if(a.mulai && now < new Date(a.mulai)) return { ok:false, reason:`Presensi sesi ${nama} belum dibuka. Dibuka ${fmtDateTime(a.mulai)}.` };
+    if(a.selesai && now > new Date(a.selesai)) return { ok:false, reason:`Presensi sesi ${nama} sudah ditutup pada ${fmtDateTime(a.selesai)}.` };
+    return { ok:true };
+  }
+  function infoBatasPeserta(){
+    const el = document.getElementById('pBatas'); if(!el) return;
+    const a = agendaList().find(x=>x.id===document.getElementById('pAgenda').value);
+    if(!a || (!a.mulai && !a.selesai)){ el.textContent = ''; return; }
+    el.textContent = `Presensi sesi ini: ${a.mulai ? fmtDateTime(a.mulai) : 'kapan saja'} s.d. ${a.selesai ? fmtDateTime(a.selesai) : 'kapan saja'}` + (windowSesi(a.id).ok ? '' : ' (DITUTUP)');
+  }
+  function renderBatasSesi(){
+    const ag = agendaList();
+    document.querySelectorAll('.batasSesi').forEach(box=>{
+      if(box.dataset.ubah) return;
+      if(!ag.length){ box.innerHTML = ''; return; }
+      box.innerHTML = '<label>Batas waktu presensi tiap sesi (kosongkan = tanpa batas)</label>' + ag.map(a=>`
+        <div class="baris-batas" data-id="${escapeHtml(a.id)}" style="margin:8px 0;padding:8px;border:1px solid var(--line,#ddd);border-radius:8px">
+          <div style="font-weight:600;font-size:12.5px;margin-bottom:4px">${escapeHtml(labelSesi(a))}</div>
+          <label style="font-size:11px">Dibuka</label><input type="datetime-local" class="bMulai" value="${isoToLocalInputValue(a.mulai)}">
+          <label style="font-size:11px">Ditutup</label><input type="datetime-local" class="bSelesai" value="${isoToLocalInputValue(a.selesai)}">
+        </div>`).join('') + '<button type="button" class="btn btn-gold bSimpan" style="margin-top:6px">Simpan Batas Waktu</button><div class="sub bMsg"></div>';
+      box.oninput = ()=>{ box.dataset.ubah = '1'; };
+      box.querySelector('.bSimpan').onclick = async ()=>{
+        await loadConfig();
+        const peta = new Map([...box.querySelectorAll('.baris-batas')].map(r=>{
+          const iso = v=> v ? new Date(v).toISOString() : '';
+          return [r.dataset.id, { mulai: iso(r.querySelector('.bMulai').value), selesai: iso(r.querySelector('.bSelesai').value) }];
+        }));
+        for(const [id,b] of peta){ if(b.mulai && b.selesai && new Date(b.selesai) <= new Date(b.mulai)){ box.querySelector('.bMsg').textContent = 'Waktu tutup harus setelah waktu buka.'; return; } }
+        agendaList().forEach(a=>{ const b = peta.get(a.id); if(b){ a.mulai = b.mulai; a.selesai = b.selesai; } });
+        await saveConfig();
+        document.querySelectorAll('.batasSesi').forEach(x=>delete x.dataset.ubah);
+        renderDashboard();
+        document.querySelectorAll('.batasSesi .bMsg').forEach(x=>x.textContent = 'Batas waktu tersimpan.');
+      };
+    });
+  }
   let cetakSemua = false;
   function rekapAktif(){ return cetakSemua && agendaList().length > 1; }
   function samakanSesi(){
+    renderBatasSesi(); infoBatasPeserta();
     const banyak = agendaList().length > 1;
     if(!banyak) cetakSemua = false;
     document.querySelectorAll('.pilihSesi').forEach(el=>{
@@ -2044,6 +2089,11 @@ var firebaseConfig = {
     const agendaId = document.getElementById('pAgenda').value;
     if(agendaList().length && !agendaId){
       msgEl.innerHTML = '<div class="msg err">Pilih hari / sesi yang dihadiri.</div>';
+      return;
+    }
+    const winSesi = windowSesi(agendaId);
+    if(!winSesi.ok){
+      msgEl.innerHTML = `<div class="msg err">${escapeHtml(winSesi.reason)}</div>`;
       return;
     }
     await loadConfig();
@@ -3300,6 +3350,7 @@ var firebaseConfig = {
   });
 
   document.getElementById('dSesi').addEventListener('change', renderDashboard);
+  document.getElementById('pAgenda').addEventListener('change', infoBatasPeserta);
   document.getElementById('aSimpanAgenda').onclick = async ()=>{
     const ta = document.getElementById('aAgenda'), msg = document.getElementById('aAgendaMsg');
     const agenda = ta.value.split('\n').filter(b=>b.trim()).map(b=>{
@@ -3309,6 +3360,8 @@ var firebaseConfig = {
     try{
       const res = await window.storage.get('app-config', true);
       const baru = JSON.parse(res.value);
+      const lama = new Map((baru.agenda||[]).map(x=>[x.id,x]));
+      agenda.forEach(x=>{ const o = lama.get(x.id); if(o){ x.mulai = o.mulai || ''; x.selesai = o.selesai || ''; } });
       baru.agenda = agenda;
       await window.storage.set('app-config', JSON.stringify(baru), true);
       config = baru;
@@ -3447,6 +3500,7 @@ var firebaseConfig = {
       ${tombol('sSimpanKegiatan','Simpan Data Kegiatan')}
       <label>Agenda: Tanggal | Jam | Sesi | Materi | Tempat (satu baris per sesi)</label><textarea id="sAgenda" rows="5" style="width:100%;font:inherit"></textarea>
       ${tombol('sSimpanAgenda','Simpan Agenda')}
+      <div class="batasSesi"></div>
       ${isian('sKode','Kode Presensi Peserta')}${tombol('sSimpanKode','Simpan Kode')}
       <div class="sub" id="sMsg"></div>
       <div class="wadahSesi"><label>Cetak presensi</label><select class="pilihSesi" style="margin-bottom:10px"></select></div>
@@ -3474,9 +3528,11 @@ var firebaseConfig = {
       kegiatan: v('sKegiatan') || DEFAULT_CONFIG.kegiatan, tanggal: v('sTanggal') || '-', sesi: v('sSesi') || '-',
       pemimpin: v('sPemimpin'), sekretaris: v('sSekretaris'), tempat: v('sTempat'), jam: v('sJam') }));
     $id('sSimpanAgenda').onclick = ()=> simpan('agenda', ()=>{
+      const lama = new Map(agendaList().map(x=>[x.id,x]));
       config.agenda = $id('sAgenda').value.split('\n').filter(b=>b.trim()).map(b=>{
         const [tanggal='', jam='', sesi='', materi='', tempat=''] = b.split('|').map(t=>t.trim());
-        return {id:[tanggal,jam,sesi].join('_').toLowerCase(), tanggal, jam, sesi, materi, tempat};
+        const id = [tanggal,jam,sesi].join('_').toLowerCase(), o = lama.get(id) || {};
+        return {id, tanggal, jam, sesi, materi, tempat, mulai:o.mulai||'', selesai:o.selesai||''};
       });
     });
     $id('sSimpanKode').onclick = ()=> simpan('kode', ()=>{ config.kode = v('sKode'); });
