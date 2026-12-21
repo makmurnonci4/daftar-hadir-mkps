@@ -2035,6 +2035,7 @@ var firebaseConfig = {
       msgEl.innerHTML = `<div class="msg err">Pilih ${roleLabelLower()} sesi ini.</div>`;
       return;
     }
+
     if(!hasSig){
       msgEl.innerHTML = '<div class="msg err">Mohon bubuhkan tanda tangan Anda.</div>';
       return;
@@ -3147,11 +3148,6 @@ var firebaseConfig = {
       await saveConfig();
       iSigDirty = false;
       document.getElementById('iSigMsg').innerHTML = '<div class="msg ok">Tanda tangan tersimpan. Akan otomatis muncul di PDF.</div>';
-    }
-    if(!instr.signature){
-      document.getElementById('iSigMsg').innerHTML = '<div class="msg err">Mohon bubuhkan tanda tangan Anda terlebih dahulu sebelum mengunduh PDF.</div>';
-      document.getElementById('iSigMsg').scrollIntoView({behavior:'smooth', block:'center'});
-      return;
     }
     if(rekapAktif()){ pdfRekap(currentInstrId, `rekap_semua_sesi_${instr.nama.replace(/\s+/g,'_')}.pdf`); return; }
     const signList = [{ nama: instr.nama, signature: instr.signature }];
