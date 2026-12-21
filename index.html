@@ -1833,6 +1833,10 @@ var firebaseConfig = {
       msgEl.innerHTML = '<div class="msg err">Mohon bubuhkan tanda tangan terlebih dahulu.</div>';
       return;
     }
+    if(adminPeran === 'ketua'){
+      msgEl.innerHTML = '<div class="msg err">Akun Ketua tidak bisa menandatangani sebagai Sekretaris.</div>';
+      return;
+    }
     const btn = document.getElementById('iSigSave');
     btn.disabled = true; btn.textContent = 'Menyimpan…';
     const sigData = iCanvas.toDataURL('image/png');
@@ -2574,6 +2578,21 @@ var firebaseConfig = {
 
   // ================= ADMIN TAB =================
   let adminAuthed = false;
+  // peran akun Admin yang sedang masuk: 'ketua', 'sekretaris', atau 'utama'
+  let adminPeran = '';
+  function terapkanPeran(){
+    const sembunyi = (el, ya)=> el && el.classList.toggle('dobel', ya);
+    const bukanKetua = adminPeran === 'sekretaris';
+    const pad = document.getElementById('padKetua');
+    [pad.previousElementSibling, pad, document.querySelector('[data-simpan="Ketua"]').parentElement, document.getElementById('stKetua')]
+      .forEach(el=>sembunyi(el, bukanKetua));
+    // tiap akun hanya bisa mengganti kata sandinya sendiri
+    [['aPwKetua', adminPeran === 'sekretaris'], ['aPwSekretaris', adminPeran === 'ketua']].forEach(([id,ya])=>{
+      const el = document.getElementById(id); el.value = '';
+      sembunyi(el, ya); sembunyi(el.previousElementSibling, ya);
+    });
+  }
+
   document.getElementById('aEnter').addEventListener('click', async ()=>{
     const email = document.getElementById('aEmail').value.trim().toLowerCase();
     const pass = document.getElementById('aPass').value;
@@ -2586,6 +2605,8 @@ var firebaseConfig = {
       || (!duaAkun && email && email === validEmail && pass === config.adminPassword);
     if(cocok){
       adminAuthed = true;
+      adminPeran = (email === 'ketua' || email === 'sekretaris') ? email : 'utama';
+      terapkanPeran();
       document.getElementById('adminLoginCard').classList.add('hidden');
       document.getElementById('adminPanel').classList.remove('hidden');
       document.getElementById('aEmail').value = '';
@@ -2598,6 +2619,7 @@ var firebaseConfig = {
   });
   document.getElementById('aLogout').addEventListener('click', ()=>{
     adminAuthed = false;
+    adminPeran = '';
     document.getElementById('adminLoginCard').classList.remove('hidden');
     document.getElementById('adminPanel').classList.add('hidden');
   });
@@ -3180,6 +3202,7 @@ var firebaseConfig = {
     c.onpointerup = c.onpointercancel = ()=> gambar = false;
     async function simpan(nilai){
       const st = document.getElementById('st'+k);
+      if(k === 'Ketua' && adminPeran === 'sekretaris') return;
       try{
         const res = await window.storage.get('app-config', true);
         const baru = JSON.parse(res.value);
