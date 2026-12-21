@@ -788,7 +788,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
     <section id="tab-dashboard" class="hidden">
   <div class="d-head"><h2>Musyawarah Kerja Pengawas Sekolah</h2><p id="dInfo">Memuat data…</p></div>
-  <div class="d-scroll" style="margin-bottom:14px"><table><thead><tr><th>Tanggal</th><th>Jam</th><th>Sesi</th><th>Materi Pembahasan</th><th>Hadir</th></tr></thead><tbody id="dAgenda"></tbody></table></div>
+  <div class="d-scroll" style="margin-bottom:14px"><table><thead><tr><th>Tanggal</th><th>Jam</th><th>Sesi</th><th>Materi Pembahasan</th><th>Tempat</th><th>Hadir</th></tr></thead><tbody id="dAgenda"></tbody></table></div>
   <select id="dSesi" style="margin-bottom:12px"></select>
   <div class="d-num"><span><b id="dTotal">0</b>terdaftar</span><span><b id="dHadir">0</b>hadir</span><span><b id="dBelum">0</b>belum / tidak hadir</span><span><b id="dPersen">0%</b>kehadiran</span></div>
   <div class="d-bar"><i id="dBar"></i></div>
@@ -895,8 +895,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           </div>
           <div id="iWaktuMsg"></div>
         </div>
-        <div class="card">
-          <h2 id="iSesiCardTitle">Materi &amp; PIN</h2>
+        <div class="dobel card">
+          <h2 id="iSesiCardTitle">Materi Sesi</h2>
           <p class="dobel sub" id="iSesiSub">Isi jika sesi Anda berbeda dari data kegiatan utama (mis. bergabung dalam satu kegiatan besar tapi memimpin sesi/kelas sendiri). Kosongkan agar mengikuti data kegiatan utama yang diatur Admin.</p>
           <label class="dobel">Nama Kegiatan (opsional)</label>
           <input type="text" id="iKegiatan" placeholder="Kosongkan untuk memakai nama kegiatan utama" class="dobel">
@@ -906,10 +906,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <input type="text" id="iSesi" placeholder="Kosongkan untuk memakai sesi utama" class="dobel">
           <label id="iMateriSubLabel">Judul Materi</label>
           <input type="text" id="iMateri" placeholder="mis. Manajemen Kelas Efektif">
-          <label>Kode Presensi (PIN)</label>
-          <input type="text" id="iPin" placeholder="mis. 4821 (kosongkan jika tidak wajib)">
-          <p class="sub" id="iMateriSub">Judul materi tampil untuk peserta saat memilih Anda sebagai sekretaris. Kode Presensi (PIN) adalah kode singkat yang sama untuk semua peserta di sesi Anda — bagikan secara lisan/tertulis saat sesi berlangsung. Kosongkan PIN jika tidak ingin mewajibkan kode.</p>
-          <button class="btn btn-gold" id="iSaveMateriPin" style="margin-top:14px;">Simpan Detail Sesi</button>
+          <label class="dobel">Kode Presensi (PIN)</label>
+          <input class="dobel" type="text" id="iPin" placeholder="mis. 4821 (kosongkan jika tidak wajib)">
+          <p class="dobel sub" id="iMateriSub">Judul materi tampil untuk peserta saat memilih Anda sebagai sekretaris. Kode Presensi (PIN) adalah kode singkat yang sama untuk semua peserta di sesi Anda — bagikan secara lisan/tertulis saat sesi berlangsung. Kosongkan PIN jika tidak ingin mewajibkan kode.</p>
+          <button class="btn btn-gold" id="iSaveMateriPin" style="margin-top:14px;">Simpan Materi</button>
           <div id="iMateriMsg"></div>
         </div>
         <div class="card">
@@ -1019,8 +1019,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <label>Jam Kegiatan</label>
           <input type="text" id="aJam" placeholder="08.00 - 16.00 WITA">
           <button class="btn btn-gold" id="aSaveKegiatan" style="margin-top:14px;">Simpan Data Kegiatan</button>
-          <label>Agenda beberapa hari (satu baris per sesi)</label>
-          <textarea id="aAgenda" rows="6" style="width:100%;font:inherit" placeholder="Tanggal | Jam | Sesi | Materi&#10;22 Desember 2026 | 08.00 - 12.00 WITA | Pagi | Judul materi"></textarea>
+          <label>Agenda per sesi: Tanggal | Jam | Sesi | Materi | Tempat (satu baris per sesi)</label>
+          <textarea id="aAgenda" rows="6" style="width:100%;font:inherit" placeholder="Tanggal | Jam | Sesi | Materi | Tempat&#10;22 Desember 2026 | 08.00 - 12.00 WITA | Sesi 1 | Judul materi | Nama ruang"></textarea>
           <button type="button" class="btn btn-gold" id="aSimpanAgenda">Simpan Agenda</button>
           <div class="sub" id="aAgendaMsg"></div>
           <label>Kode Presensi Peserta (kosongkan jika tidak wajib)</label>
@@ -1310,10 +1310,10 @@ var firebaseConfig = {
     // backfill field baru (materi/pin/labelPeran) untuk config lama yang belum punya field ini
     config.instruktur.forEach(i=>{
       if(typeof i.materi !== 'string') i.materi = '';
-      if(typeof i.pin !== 'string') i.pin = '';
-      if(typeof i.kegiatan !== 'string') i.kegiatan = '';
-      if(typeof i.tanggal !== 'string') i.tanggal = '';
-      if(typeof i.sesi !== 'string') i.sesi = '';
+      i.pin = ''; // PIN sekretaris dihapus: kode presensi hanya diatur Admin
+      i.kegiatan = ''; // ikut Data Kegiatan dari Admin
+      i.tanggal = ''; // ikut Data Kegiatan dari Admin
+      i.sesi = ''; // ikut Data Kegiatan dari Admin
       // sebutan peran milik sekretaris ini sendiri (mis. "Narasumber", "Pengawas Sekolah").
       // Kosong = pakai sebutan default ("Sekretaris"). Diatur masing-masing sekretaris
       // dari ruangnya sendiri, TIDAK memengaruhi sekretaris lain.
@@ -1638,7 +1638,7 @@ var firebaseConfig = {
   function diSesi(r, id){ const a = agendaList(); return !a.length || (r.agendaId || a[0].id) === id; }
   function isiPilihan(el, awal){
     const v = el.value;
-    el.innerHTML = awal + agendaList().map(x=>`<option value="${escapeHtml(x.id)}">${escapeHtml([x.tanggal,x.sesi,x.materi].filter(Boolean).join(', '))}</option>`).join('');
+    el.innerHTML = awal + agendaList().map(x=>`<option value="${escapeHtml(x.id)}">${escapeHtml([x.tanggal,x.sesi,x.materi,x.tempat||config.tempat].filter(Boolean).join(', '))}</option>`).join('');
     if([...el.options].some(o=>o.value===v)) el.value = v;
   }
 
@@ -1656,10 +1656,10 @@ var firebaseConfig = {
     isiPilihan(document.getElementById('pAgenda'), '<option value="">Pilih sesi</option>');
     $('dSesi').classList.toggle('hidden', !agendaList().length);
     $('pAgendaWrap').classList.toggle('hidden', !agendaList().length);
-    $('dAgenda').innerHTML = agendaList().map(x=>`<tr><td>${escapeHtml(x.tanggal)}</td><td>${escapeHtml(x.jam)}</td><td>${escapeHtml(x.sesi)}</td><td>${escapeHtml(x.materi)}</td><td>${new Set(records.filter(r=>diSesi(r,x.id)).map(r=>r.participantId)).size}</td></tr>`).join('') || '<tr><td colspan="5">Agenda belum diisi.</td></tr>';
+    $('dAgenda').innerHTML = agendaList().map(x=>`<tr><td>${escapeHtml(x.tanggal)}</td><td>${escapeHtml(x.jam)}</td><td>${escapeHtml(x.sesi)}</td><td>${escapeHtml(x.materi)}</td><td>${escapeHtml(x.tempat||config.tempat||'-')}</td><td>${new Set(records.filter(r=>diSesi(r,x.id)).map(r=>r.participantId)).size}</td></tr>`).join('') || '<tr><td colspan="6">Agenda belum diisi.</td></tr>';
     const ta = $('aAgenda');
     ta.oninput = ()=> ta.dataset.ubah = '1';
-    if(!ta.dataset.ubah) ta.value = agendaList().map(x=>[x.tanggal,x.jam,x.sesi,x.materi].join(' | ')).join('\n');
+    if(!ta.dataset.ubah) ta.value = agendaList().map(x=>[x.tanggal,x.jam,x.sesi,x.materi,x.tempat||''].join(' | ')).join('\n');
     $('pKodeWrap').classList.toggle('hidden', !config.kode);
     $('aSaveAccount').parentElement.classList.toggle('hidden', !!(config.pwKetua && config.pwSekretaris));
     const is = $('aIstilah');
@@ -2661,9 +2661,11 @@ var firebaseConfig = {
         <div class="instr-row">
           <div>
             <div class="li-name" style="font-size:13.5px;">${escapeHtml(i.nama)}</div>
+            <div class="li-sub">Materi: ${escapeHtml(i.materi || 'belum diisi')}</div>
             <span class="badge ${i.aktif?'badge-on':'badge-off'}"><span class="dot"></span>${i.aktif?'Aktif':'Nonaktif'}</span>
           </div>
           <div style="display:flex; align-items:center; gap:10px;">
+            <button data-id="${i.id}" data-action="materi" title="Atur materi" style="background:none;border:none;font-size:15px;cursor:pointer;">📘</button>
             <button data-id="${i.id}" data-action="rename" title="Ubah nama" style="background:none;border:none;color:var(--ink-muted);font-size:15px;cursor:pointer;">✎</button>
             <button data-id="${i.id}" data-action="pass" title="Ganti kata sandi" style="background:none;border:none;color:var(--ink-muted);font-size:15px;cursor:pointer;">🔑</button>
             <button class="toggle ${i.aktif?'on':''}" data-id="${i.id}" data-action="toggle"></button>
@@ -2781,6 +2783,17 @@ var firebaseConfig = {
         await saveConfig();
         renderAdminPanel();
         renderPesertaInstrOptions(); renderInstrSelect();
+      });
+    }else if(action==='materi'){
+      const x0 = config.instruktur.find(i=>i.id===id) || {};
+      showPrompt(`Judul materi untuk "${x0.nama}" (kosongkan untuk menghapus):`, x0.materi || '', async (val)=>{
+        if(val === null) return;
+        await loadConfig();
+        const x = config.instruktur.find(i=>i.id===id);
+        if(!x) return;
+        x.materi = val.trim();
+        await saveConfig();
+        renderAdminPanel(); renderPesertaInstrOptions();
       });
     }else if(action==='rename'){
       const lama = (config.instruktur.find(i=>i.id===id) || {}).nama || '';
@@ -3000,7 +3013,7 @@ var firebaseConfig = {
       doc.setFontSize(9.5);
       let subtitleY = 58;
       if(ag && ag.materi){ doc.text(`Materi: ${ag.materi}`, 40, subtitleY); subtitleY += 15; }
-      doc.text(`Tanggal: ${tanggalTxt}   |   Sesi: ${sesiTxt}   |   Jam: ${(ag && ag.jam) || config.jam || JAM}   |   Tempat: ${config.tempat || '-'}   |   Hadir: ${hadirCount} / ${rows.length}`, 40, subtitleY);
+      doc.text(`Tanggal: ${tanggalTxt}   |   Sesi: ${sesiTxt}   |   Jam: ${(ag && ag.jam) || config.jam || JAM}   |   Tempat: ${(ag && ag.tempat) || config.tempat || '-'}   |   Hadir: ${hadirCount} / ${rows.length}`, 40, subtitleY);
       if(materiInfo || facilitatorInfo){
         subtitleY += 15;
         doc.setFont('helvetica','bold');
@@ -3190,8 +3203,8 @@ var firebaseConfig = {
   document.getElementById('aSimpanAgenda').onclick = async ()=>{
     const ta = document.getElementById('aAgenda'), msg = document.getElementById('aAgendaMsg');
     const agenda = ta.value.split('\n').filter(b=>b.trim()).map(b=>{
-      const [tanggal='', jam='', sesi='', ...m] = b.split('|').map(t=>t.trim());
-      return {id:[tanggal,jam,sesi].join('_').toLowerCase(), tanggal, jam, sesi, materi:m.join(' | ')};
+      const [tanggal='', jam='', sesi='', materi='', tempat=''] = b.split('|').map(t=>t.trim());
+      return {id:[tanggal,jam,sesi].join('_').toLowerCase(), tanggal, jam, sesi, materi, tempat};
     });
     try{
       const res = await window.storage.get('app-config', true);
