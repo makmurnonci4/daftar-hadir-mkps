@@ -758,6 +758,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 .ttd-img{height:32px;max-width:110px}
 .d-ttd img{display:block;height:68px;max-width:100%;margin:0 auto;object-fit:contain}
 .d-ttd img:not([src]){visibility:hidden}
+.dobel{display:none!important}
 #adminPanel .card>h2,#instrPanel .card>h2{cursor:pointer;display:flex;justify-content:space-between}
 #adminPanel .card>h2::after,#instrPanel .card>h2::after{content:"−"}
 .card.tutup>h2::after{content:"+"!important}
@@ -862,7 +863,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <div class="stat"><div class="num" id="iCount">0</div><div class="lbl">Hadir</div></div>
           <div class="stat"><div class="num" id="iAbsent">0</div><div class="lbl">Belum Hadir</div></div>
         </div>
-        <div class="card">
+        <div class="dobel card">
           <h2>Sebutan Peran Saya</h2>
           <p class="sub">Ganti sebutan peran Anda di ruang ini saja — misalnya "Narasumber", "Pengawas Sekolah", atau "Pemateri". Sekretaris lain TIDAK terpengaruh dan bisa memakai sebutan yang berbeda-beda. Perubahan berlaku di daftar pilihan peserta, PDF, dan tampilan lain yang merujuk Anda.</p>
           <label>Sebutan</label>
@@ -895,14 +896,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <div id="iWaktuMsg"></div>
         </div>
         <div class="card">
-          <h2 id="iSesiCardTitle">Detail Sesi Saya</h2>
-          <p class="sub" id="iSesiSub">Isi jika sesi Anda berbeda dari data kegiatan utama (mis. bergabung dalam satu kegiatan besar tapi memimpin sesi/kelas sendiri). Kosongkan agar mengikuti data kegiatan utama yang diatur Admin.</p>
-          <label>Nama Kegiatan (opsional)</label>
-          <input type="text" id="iKegiatan" placeholder="Kosongkan untuk memakai nama kegiatan utama">
-          <label>Tanggal (opsional)</label>
-          <input type="text" id="iTanggal" placeholder="Kosongkan untuk memakai tanggal utama">
-          <label>Sesi (opsional)</label>
-          <input type="text" id="iSesi" placeholder="Kosongkan untuk memakai sesi utama">
+          <h2 id="iSesiCardTitle">Materi &amp; PIN</h2>
+          <p class="dobel sub" id="iSesiSub">Isi jika sesi Anda berbeda dari data kegiatan utama (mis. bergabung dalam satu kegiatan besar tapi memimpin sesi/kelas sendiri). Kosongkan agar mengikuti data kegiatan utama yang diatur Admin.</p>
+          <label class="dobel">Nama Kegiatan (opsional)</label>
+          <input type="text" id="iKegiatan" placeholder="Kosongkan untuk memakai nama kegiatan utama" class="dobel">
+          <label class="dobel">Tanggal (opsional)</label>
+          <input type="text" id="iTanggal" placeholder="Kosongkan untuk memakai tanggal utama" class="dobel">
+          <label class="dobel">Sesi (opsional)</label>
+          <input type="text" id="iSesi" placeholder="Kosongkan untuk memakai sesi utama" class="dobel">
           <label id="iMateriSubLabel">Judul Materi</label>
           <input type="text" id="iMateri" placeholder="mis. Manajemen Kelas Efektif">
           <label>Kode Presensi (PIN)</label>
@@ -917,8 +918,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <div id="iList"></div>
           <button class="btn btn-danger" id="iResetSesi" style="margin-top:14px; width:100%;">Kosongkan Peserta — Mulai Sesi Baru</button>
           <div id="iResetMsg"></div>
-          <button class="btn btn-danger" id="iDeleteAllParticipants" style="margin-top:10px; width:100%;">Hapus Semua Peserta Saya (Permanen, Sesi Ini)</button>
-          <div id="iDeleteAllMsg"></div>
+          <button class="dobel btn btn-danger" id="iDeleteAllParticipants" style="margin-top:10px; width:100%;">Hapus Semua Peserta Saya (Permanen, Sesi Ini)</button>
+          <div id="iDeleteAllMsg" class="dobel"></div>
         </div>
         <div class="card">
           <h2>Tambah / Edit Peserta Manual</h2>
@@ -972,7 +973,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <button class="btn btn-gold" id="iSigSave" style="margin-top:10px;">Simpan Tanda Tangan</button>
           <div id="iSigMsg"></div>
         </div>
-        <div class="btn-row">
+        <div class="dobel btn-row">
           <button class="btn btn-ghost" id="iExport">Unduh CSV</button>
           <button class="btn btn-ghost" id="iExportPdf">Unduh PDF</button>
         </div>
@@ -1041,10 +1042,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <canvas class="ttd-pad" id="padKetua" width="600" height="200"></canvas>
           <div style="display:flex;gap:8px;margin:8px 0 4px"><button type="button" class="btn btn-gold" data-simpan="Ketua">Simpan TTD Ketua MKPS</button><button type="button" class="btn btn-ghost" data-hapus="Ketua">Hapus</button></div>
           <div class="sub" id="stKetua"></div>
-          <label>Tanda Tangan Sekretaris MKPS</label>
-          <canvas class="ttd-pad" id="padSekretaris" width="600" height="200"></canvas>
-          <div style="display:flex;gap:8px;margin:8px 0 4px"><button type="button" class="btn btn-gold" data-simpan="Sekretaris">Simpan TTD Sekretaris MKPS</button><button type="button" class="btn btn-ghost" data-hapus="Sekretaris">Hapus</button></div>
-          <div class="sub" id="stSekretaris"></div>
+          <label class="dobel">Tanda Tangan Sekretaris MKPS</label>
+          <canvas class="dobel ttd-pad" id="padSekretaris" width="600" height="200"></canvas>
+          <div class="dobel" style="display:flex;gap:8px;margin:8px 0 4px"><button type="button" class="btn btn-gold" data-simpan="Sekretaris">Simpan TTD Sekretaris MKPS</button><button type="button" class="btn btn-ghost" data-hapus="Sekretaris">Hapus</button></div>
+          <div class="dobel sub" id="stSekretaris"></div>
           
         </div>
 
@@ -1065,18 +1066,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         </div>
 
         <div class="card" id="aEditCard">
-          <h2>Jumlah &amp; Peserta Tidak Hadir</h2>
+          <h2>Jumlah Peserta</h2>
           <label>Jumlah peserta seharusnya (opsional)</label>
           <input type="number" id="aTarget" min="0">
           <button type="button" class="btn btn-gold" id="aSimpanTarget">Simpan Jumlah</button>
-          <label>Pilih peserta untuk diedit</label>
-          <select id="ePilih"></select>
-          <label>Nama</label><input type="text" id="eNama">
-          <label>Instansi (opsional)</label><input type="text" id="eInstansi">
-          <label>Jabatan (opsional)</label><input type="text" id="eJabatan">
-          <label>Keterangan tidak hadir (opsional)</label><input type="text" id="eKet" placeholder="Sakit, Izin, Dinas luar">
-          <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn btn-gold" id="eSimpan">Simpan Peserta</button><button type="button" class="btn btn-danger" id="eHapus">Hapus</button></div>
-          <div class="sub" id="eMsg"></div>
+          <label class="dobel">Pilih peserta untuk diedit</label>
+          <select id="ePilih" class="dobel"></select>
+          <label class="dobel">Nama</label><input type="text" id="eNama" class="dobel">
+          <label class="dobel">Instansi (opsional)</label><input type="text" id="eInstansi" class="dobel">
+          <label class="dobel">Jabatan (opsional)</label><input type="text" id="eJabatan" class="dobel">
+          <label class="dobel">Keterangan tidak hadir (opsional)</label><input type="text" id="eKet" placeholder="Sakit, Izin, Dinas luar" class="dobel">
+          <div style="display:flex;gap:8px;margin-top:10px" class="dobel"><button type="button" class="btn btn-gold" id="eSimpan">Simpan Peserta</button><button type="button" class="btn btn-danger" id="eHapus">Hapus</button></div>
+          <div class="dobel sub" id="eMsg"></div>
         </div>
 
         <div class="card">
@@ -1840,6 +1841,7 @@ var firebaseConfig = {
     const freshInstr = config.instruktur.find(i=>i.id===currentInstrId);
     if(freshInstr){
       freshInstr.signature = sigData;
+      config.ttdSekretaris = sigData; // dipakai dashboard & PDF sebagai TTD Sekretaris MKPS
       await saveConfig();
     }
     iSigDirty = false;
@@ -2662,6 +2664,7 @@ var firebaseConfig = {
             <span class="badge ${i.aktif?'badge-on':'badge-off'}"><span class="dot"></span>${i.aktif?'Aktif':'Nonaktif'}</span>
           </div>
           <div style="display:flex; align-items:center; gap:10px;">
+            <button data-id="${i.id}" data-action="rename" title="Ubah nama" style="background:none;border:none;color:var(--ink-muted);font-size:15px;cursor:pointer;">✎</button>
             <button data-id="${i.id}" data-action="pass" title="Ganti kata sandi" style="background:none;border:none;color:var(--ink-muted);font-size:15px;cursor:pointer;">🔑</button>
             <button class="toggle ${i.aktif?'on':''}" data-id="${i.id}" data-action="toggle"></button>
             <button data-id="${i.id}" data-action="del" style="background:none;border:none;color:var(--err);font-size:16px;cursor:pointer;">✕</button>
@@ -2777,6 +2780,21 @@ var firebaseConfig = {
         config.instruktur.splice(idx2,1);
         await saveConfig();
         renderAdminPanel();
+        renderPesertaInstrOptions(); renderInstrSelect();
+      });
+    }else if(action==='rename'){
+      const lama = (config.instruktur.find(i=>i.id===id) || {}).nama || '';
+      showPrompt(`Nama baru untuk "${lama}":`, lama, async (val)=>{
+        const baru = (val || '').trim();
+        if(!baru || baru === lama) return;
+        await loadConfig();
+        const x = config.instruktur.find(i=>i.id===id);
+        if(!x) return;
+        x.nama = baru;
+        // samakan juga nama penanda tangan "Sekretaris MKPS" bila orangnya sama
+        if(config.sekretaris === lama) config.sekretaris = baru;
+        await saveConfig();
+        renderAdminPanel(); renderDashboard();
         renderPesertaInstrOptions(); renderInstrSelect();
       });
     }else if(action==='pass'){
