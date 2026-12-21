@@ -787,10 +787,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
     <section id="tab-dashboard" class="hidden">
   <div class="d-head"><h2>Musyawarah Kerja Pengawas Sekolah</h2><p id="dInfo">Memuat data…</p></div>
-  <div class="d-off">
-    <div>Pemimpin Rapat<b id="dPemimpin">Belum diisi</b></div>
-    <div>Penanggung jawab absen, Sekretaris MKPS<b id="dSekretaris">Belum diisi</b></div>
-  </div>
   <div class="d-scroll" style="margin-bottom:14px"><table><thead><tr><th>Tanggal</th><th>Jam</th><th>Sesi</th><th>Materi Pembahasan</th><th>Hadir</th></tr></thead><tbody id="dAgenda"></tbody></table></div>
   <select id="dSesi" style="margin-bottom:12px"></select>
   <div class="d-num"><span><b id="dTotal">0</b>terdaftar</span><span><b id="dHadir">0</b>hadir</span><span><b id="dBelum">0</b>belum / tidak hadir</span><span><b id="dPersen">0%</b>kehadiran</span></div>
@@ -1653,8 +1649,6 @@ var firebaseConfig = {
       if(t) img.src = t; else img.removeAttribute('src');
       $('st'+k).textContent = t ? 'Tanda tangan sudah tersimpan.' : 'Belum ditandatangani.';
     });
-    $('dPemimpin').textContent = config.pemimpin || 'Belum diisi';
-    $('dSekretaris').textContent = config.sekretaris || 'Belum diisi';
     $('dTtdKetua').textContent = config.pemimpin || '(....................)';
     $('dTtdSekretaris').textContent = config.sekretaris || '(....................)';
     isiPilihan(document.getElementById('dSesi'), '');
