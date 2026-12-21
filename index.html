@@ -973,7 +973,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <button class="btn btn-gold" id="iSigSave" style="margin-top:10px;">Simpan Tanda Tangan</button>
           <div id="iSigMsg"></div>
         </div>
-        <div class="dobel btn-row">
+        <div class="wadahSesi"><label>Cetak presensi</label><select class="pilihSesi" style="margin-bottom:10px"></select></div>
+        <div class="btn-row">
           <button class="btn btn-ghost" id="iExport">Unduh CSV</button>
           <button class="btn btn-ghost" id="iExportPdf">Unduh PDF</button>
         </div>
@@ -1093,6 +1094,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <p class="sub">Pilih "Semua Sekretaris" untuk daftar hadir lengkap, atau pilih satu sekretaris untuk mengunduh hanya peserta yang memilihnya.</p>
           <label>Sekretaris</label>
           <select id="aFilterInstr"></select>
+          <div class="wadahSesi"><label>Cetak presensi</label><select class="pilihSesi" style="margin-bottom:10px"></select></div>
         </div>
         <div class="btn-row">
           <button class="btn btn-ghost" id="aExportAll">Unduh CSV</button>
@@ -1642,6 +1644,23 @@ var firebaseConfig = {
     if([...el.options].some(o=>o.value===v)) el.value = v;
   }
 
+  let cetakSemua = false;
+  function rekapAktif(){ return cetakSemua && agendaList().length > 1; }
+  function samakanSesi(){
+    const banyak = agendaList().length > 1;
+    if(!banyak) cetakSemua = false;
+    document.querySelectorAll('.pilihSesi').forEach(el=>{
+      isiPilihan(el, '');
+      if(banyak) el.insertAdjacentHTML('afterbegin', '<option value="semua">Semua sesi (rekap)</option>');
+      el.value = cetakSemua ? 'semua' : sesiAktif();
+      el.parentElement.classList.toggle('hidden', !agendaList().length);
+      el.onchange = ()=>{
+        cetakSemua = el.value === 'semua';
+        if(!cetakSemua) document.getElementById('dSesi').value = el.value;
+        renderDashboard();
+      };
+    });
+  }
   function renderDashboard(){
     const $ = id => document.getElementById(id);
     $('dInfo').textContent = [config.kegiatan, config.tanggal, sesiSaja(), config.jam || JAM, config.tempat].filter(Boolean).join(', ');
@@ -1653,6 +1672,7 @@ var firebaseConfig = {
     $('dTtdKetua').textContent = config.pemimpin || '(....................)';
     $('dTtdSekretaris').textContent = config.sekretaris || '(....................)';
     isiPilihan(document.getElementById('dSesi'), '');
+    samakanSesi();
     isiPilihan(document.getElementById('pAgenda'), '<option value="">Pilih sesi</option>');
     $('dSesi').classList.toggle('hidden', !agendaList().length);
     $('pAgendaWrap').classList.toggle('hidden', !agendaList().length);
@@ -2577,6 +2597,7 @@ var firebaseConfig = {
   });
   document.getElementById('iExport').addEventListener('click', ()=>{
     const instr = config.instruktur.find(i=>i.id===currentInstrId);
+    if(rekapAktif()){ csvRekap(currentInstrId, `rekap_semua_sesi_${(instr?instr.nama:'sekretaris').replace(/\s+/g,'_')}.csv`); return; }
     downloadCsv(buildRoster(currentInstrId), `presensi_${(instr?instr.nama:'sekretaris').replace(/\s+/g,'_')}.csv`);
   });
 
@@ -2850,6 +2871,7 @@ var firebaseConfig = {
 
   document.getElementById('aExportAll').addEventListener('click', ()=>{
     const filterId = document.getElementById('aFilterInstr').value;
+    if(rekapAktif()){ csvRekap(filterId || null, filterId ? 'rekap_semua_sesi_sekretaris.csv' : 'rekap_semua_sesi.csv'); return; }
     if(filterId){
       const instr = config.instruktur.find(i=>i.id===filterId);
       downloadCsv(buildRoster(filterId), `presensi_${(instr ? instr.nama : 'sekretaris').replace(/\s+/g,'_')}.csv`);
@@ -3131,12 +3153,14 @@ var firebaseConfig = {
       document.getElementById('iSigMsg').scrollIntoView({behavior:'smooth', block:'center'});
       return;
     }
+    if(rekapAktif()){ pdfRekap(currentInstrId, `rekap_semua_sesi_${instr.nama.replace(/\s+/g,'_')}.pdf`); return; }
     const signList = [{ nama: instr.nama, signature: instr.signature }];
     generatePdf(buildRoster(currentInstrId), '', `presensi_${instr.nama.replace(/\s+/g,'_')}.pdf`, signList, instr.materi || '', instr.nama, { kegiatan: instr.kegiatan, tanggal: instr.tanggal, sesi: instr.sesi }, roleLabel(instr));
   });
 
   document.getElementById('aExportPdf').addEventListener('click', ()=>{
     const filterId = document.getElementById('aFilterInstr').value;
+    if(rekapAktif()){ pdfRekap(filterId || null, 'rekap_semua_sesi.pdf'); return; }
     if(filterId){
       const instr = config.instruktur.find(i=>i.id===filterId);
       if(!instr){ showDiag('Sekretaris tidak ditemukan.'); return; }
@@ -3190,6 +3214,61 @@ var firebaseConfig = {
         signature: r ? r.signature : null
       };
     });
+  }
+
+  // ---- rekap semua sesi: satu baris per peserta, satu kolom per sesi ----
+  function labelSesi(a){ return [a.tanggal, a.sesi].filter(Boolean).join(' - ') || a.id; }
+  function buildRekap(instrId){
+    const ag = agendaList();
+    const daftar = instrId ? participants.filter(p=>p.instrukturId===instrId) : participants;
+    return [...daftar].sort((a,b)=> a.nama.localeCompare(b.nama, 'id')).map(p=>{
+      const hadir = ag.map(a=> records.some(r=> r.participantId===p.id && (!instrId || r.instrukturId===instrId) && diSesi(r, a.id)));
+      return { nama:p.nama, instansi:p.instansi, jabatan:p.jabatan, hadir, jumlah: hadir.filter(Boolean).length };
+    });
+  }
+  function csvRekap(instrId, filename){
+    const ag = agendaList(), rows = buildRekap(instrId);
+    if(!rows.length){ showDiag('Belum ada peserta terdaftar untuk diunduh.'); return; }
+    const q = v=>`"${String(v).replace(/"/g,'""')}"`;
+    const lines = [['Nomor','Nama Peserta','Instansi Kerja','Jabatan',...ag.map(labelSesi),'Jumlah Hadir'].map(q).join(',')];
+    rows.forEach((r,i)=> lines.push([i+1, r.nama, r.instansi, r.jabatan, ...r.hadir.map(h=>h?'Hadir':'Tidak Hadir'), `${r.jumlah} / ${ag.length}`].map(q).join(',')));
+    const url = URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\n')], {type:'text/csv;charset=utf-8;'}));
+    const a = document.createElement('a'); a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+  }
+  function pdfRekap(instrId, filename){
+    const ag = agendaList(), rows = buildRekap(instrId);
+    if(!rows.length){ showDiag('Belum ada peserta terdaftar untuk diunduh.'); return; }
+    if(!window.jspdf){ showDiag('⚠️ Gagal memuat modul PDF. Coba muat ulang halaman.'); return; }
+    try{
+      const doc = new window.jspdf.jsPDF({ orientation:'landscape', unit:'pt', format:'a4' });
+      doc.setFont('helvetica','bold'); doc.setFontSize(14);
+      doc.text(config.kegiatan || 'DAFTAR HADIR', 40, 40);
+      doc.setFont('helvetica','normal'); doc.setFontSize(9.5);
+      doc.text(`Rekap kehadiran ${ag.length} sesi   |   Tempat: ${config.tempat || '-'}   |   Peserta: ${rows.length}`, 40, 58);
+      doc.autoTable({
+        startY: 72,
+        head: [['No','Nama','Instansi','Jabatan',...ag.map(labelSesi),'Jumlah']],
+        body: rows.map((r,i)=>[i+1, r.nama, r.instansi, r.jabatan, ...r.hadir.map(h=>h?'Hadir':'-'), `${r.jumlah} / ${ag.length}`]),
+        styles: { font:'helvetica', fontSize: ag.length > 5 ? 7.5 : 9.5, textColor:[0,0,0], cellPadding:4, valign:'middle' },
+        headStyles: { fillColor:[27,42,74], textColor:255, fontStyle:'bold' },
+        alternateRowStyles: { fillColor:[247,244,236] },
+        margin: { left:40, right:40 },
+        didParseCell: d=>{
+          if(d.section==='body' && d.column.index>=4 && d.column.index<4+ag.length){
+            d.cell.styles.textColor = d.cell.raw==='Hadir' ? [30,120,60] : [180,60,50];
+            d.cell.styles.fontStyle = 'bold'; d.cell.styles.halign = 'center';
+          }
+        }
+      });
+      let y = doc.lastAutoTable.finalY + 20;
+      const tt = [
+        {nama: config.pemimpin || '(....................)', labelPeran:'Ketua MKPS', signature: config.ttdKetua},
+        {nama: config.sekretaris || '(....................)', labelPeran:'Sekretaris MKPS', signature: config.ttdSekretaris}];
+      if(y + 108 > doc.internal.pageSize.getHeight() - 30){ doc.addPage(); y = 40; }
+      drawSignatureBlocks(doc, y, tt);
+      showPdfModal(doc.output('bloburl'), filename);
+    }catch(e){ console.error('gagal membuat rekap', e); showDiag('⚠️ Gagal membuat PDF: ' + (e && e.message ? e.message : e)); }
   }
 
   document.getElementById('dCari').addEventListener('input', renderDashboard);
@@ -3374,6 +3453,7 @@ var firebaseConfig = {
       ${tombol('sSimpanAgenda','Simpan Agenda')}
       ${isian('sKode','Kode Presensi Peserta')}${tombol('sSimpanKode','Simpan Kode')}
       <div class="sub" id="sMsg"></div>
+      <div class="wadahSesi"><label>Cetak presensi</label><select class="pilihSesi" style="margin-bottom:10px"></select></div>
       ${tombol('sCsv','Unduh Daftar Hadir Lengkap (CSV)','btn-ghost')}${tombol('sPdf','Unduh Daftar Hadir Lengkap (PDF)','btn-ghost')}</div>`);
 
     function isiForm(){
