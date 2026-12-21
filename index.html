@@ -1068,6 +1068,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <p class="sub" id="aCatatan" style="color:var(--ink); white-space:pre-wrap;">–</p>
         </div>
 
+        <div class="card" id="aEditCard">
+          <h2>Jumlah &amp; Peserta Tidak Hadir</h2>
+          <label>Jumlah peserta seharusnya (opsional)</label>
+          <input type="number" id="aTarget" min="0">
+          <button type="button" class="btn btn-gold" id="aSimpanTarget">Simpan Jumlah</button>
+          <label>Pilih peserta untuk diedit</label>
+          <select id="ePilih"></select>
+          <label>Nama</label><input type="text" id="eNama">
+          <label>Instansi (opsional)</label><input type="text" id="eInstansi">
+          <label>Jabatan (opsional)</label><input type="text" id="eJabatan">
+          <label>Keterangan tidak hadir (opsional)</label><input type="text" id="eKet" placeholder="Sakit, Izin, Dinas luar">
+          <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn btn-gold" id="eSimpan">Simpan Peserta</button><button type="button" class="btn btn-danger" id="eHapus">Hapus</button></div>
+          <div class="sub" id="eMsg"></div>
+        </div>
+
         <div class="card">
           <h2>Rekap Kehadiran</h2>
           <p class="sub">Seluruh peserta terdaftar dan status kehadirannya.</p>
@@ -1660,10 +1675,16 @@ var firebaseConfig = {
     if(!kd.dataset.ubah) kd.value = config.kode || '';
     const rows = participants.map(p=>({p, r: records.find(r=>r.participantId===p.id && diSesi(r, sesiAktif()))}))
       .sort((a,b)=>String(a.p.nama).localeCompare(String(b.p.nama),'id'));
-    const hadir = rows.filter(x=>x.r).length, persen = rows.length ? Math.round(hadir/rows.length*100) : 0;
-    $('dTotal').textContent = rows.length;
+    const hadir = rows.filter(x=>x.r).length, total = Number(config.target) || rows.length, persen = total ? Math.min(100, Math.round(hadir/total*100)) : 0;
+    $('dTotal').textContent = total;
+    const tg = $('aTarget');
+    tg.oninput = ()=> tg.dataset.ubah = '1';
+    if(!tg.dataset.ubah) tg.value = config.target || '';
+    const ep = $('ePilih'), dipilih = ep.value;
+    ep.innerHTML = '<option value="">Peserta baru</option>' + rows.map(x=>`<option value="${escapeHtml(x.p.id)}">${escapeHtml(x.p.nama)} (${x.r?'hadir':'belum hadir'})</option>`).join('');
+    if(rows.some(x=>x.p.id===dipilih)) ep.value = dipilih;
     $('dHadir').textContent = hadir;
-    $('dBelum').textContent = rows.length - hadir;
+    $('dBelum').textContent = Math.max(0, (Number(config.target) || rows.length) - hadir);
     $('dPersen').textContent = persen+'%';
     $('dBar').style.width = persen+'%';
     const q = $('dCari').value.toLowerCase();
@@ -3233,6 +3254,44 @@ var firebaseConfig = {
     };
     judul.onkeydown = e=>{ if(e.key === 'Enter') judul.click(); };
   });
+
+  const el = id => document.getElementById(id);
+  const isiForm = p=>{ el('eNama').value = p.nama||''; el('eInstansi').value = p.instansi||''; el('eJabatan').value = p.jabatan||''; el('eKet').value = p.keteranganTidakHadir||''; };
+  el('ePilih').onchange = ()=>{ isiForm(participants.find(p=>p.id===el('ePilih').value) || {}); el('eMsg').textContent = ''; };
+  el('aSimpanTarget').onclick = async ()=>{
+    try{
+      const res = await window.storage.get('app-config', true);
+      const baru = JSON.parse(res.value);
+      baru.target = Math.max(0, parseInt(el('aTarget').value, 10) || 0);
+      await window.storage.set('app-config', JSON.stringify(baru), true);
+      config = baru;
+      delete el('aTarget').dataset.ubah;
+      renderDashboard();
+      el('eMsg').textContent = 'Jumlah tersimpan.';
+    }catch(e){ el('eMsg').textContent = 'Gagal menyimpan. Periksa koneksi lalu coba lagi.'; }
+  };
+  el('eSimpan').onclick = async ()=>{
+    const nama = el('eNama').value.trim();
+    if(!nama){ el('eMsg').textContent = 'Isi nama peserta.'; return; }
+    const lama = participants.find(p=>p.id===el('ePilih').value);
+    const p = Object.assign({}, lama || {id:'p_'+Date.now(), instrukturId:(config.instruktur.find(i=>i.aktif)||{}).id || ''},
+      {nama, instansi:el('eInstansi').value.trim(), jabatan:el('eJabatan').value.trim(), keteranganTidakHadir:el('eKet').value.trim()});
+    if(!(await saveParticipant(p))){ el('eMsg').textContent = 'Gagal menyimpan.'; return; }
+    if(lama) Object.assign(lama, p); else participants.push(p);
+    el('ePilih').value = ''; isiForm({});
+    renderDashboard(); renderAdminPanel();
+    el('eMsg').textContent = 'Peserta tersimpan.';
+  };
+  el('eHapus').onclick = ()=>{
+    const p = participants.find(x=>x.id===el('ePilih').value);
+    if(!p){ el('eMsg').textContent = 'Pilih peserta yang akan dihapus.'; return; }
+    showConfirm('Hapus '+p.nama+' beserta seluruh catatan kehadirannya?', async ()=>{
+      await deleteParticipantEverywhere(p.id);
+      recordCache.clear(); participantCache.clear();
+      await refreshAll();
+      isiForm({}); el('eMsg').textContent = 'Peserta dihapus.';
+    });
+  };
 
   // ---------- polling for live updates ----------
   async function refreshAll(){
