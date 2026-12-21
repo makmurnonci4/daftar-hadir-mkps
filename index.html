@@ -984,7 +984,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     <!-- ===================== TAB ADMIN ===================== -->
     <section id="tab-admin" class="hidden">
       <div class="card" id="adminLoginCard">
-        <h2>Masuk sebagai Admin (Ketua / Sekretaris)</h2>
+        <h2>Masuk sebagai Admin (Ketua)</h2>
         <p class="sub" id="adminLoginSub">Admin Utama mengatur data kegiatan, sekretaris aktif, dan seluruh rekap kehadiran.</p>
         <label>Email / Nama Pengguna Admin</label>
         <input type="text" id="aEmail" placeholder="mis. admin@contoh.com atau nama">
@@ -1031,7 +1031,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <input type="password" id="aPwKetua" autocomplete="new-password" placeholder="Minimal 8 karakter">
           <label>Kata Sandi Admin Sekretaris (nama pengguna: sekretaris)</label>
           <input type="password" id="aPwSekretaris" autocomplete="new-password" placeholder="Minimal 8 karakter">
-          <button type="button" class="btn btn-gold" id="aSimpanAkun">Simpan Akun Ketua &amp; Sekretaris</button>
+          <button type="button" class="btn btn-gold" id="aSimpanAkun">Simpan Akun Ketua</button>
           <div class="sub" id="aAkunMsg"></div>
           <label>Istilah untuk menu dan label (bawaan: Sekretaris)</label>
           <input type="text" id="aIstilah" list="daftarIstilah" placeholder="Sekretaris">
@@ -1661,7 +1661,7 @@ var firebaseConfig = {
     ta.oninput = ()=> ta.dataset.ubah = '1';
     if(!ta.dataset.ubah) ta.value = agendaList().map(x=>[x.tanggal,x.jam,x.sesi,x.materi,x.tempat||''].join(' | ')).join('\n');
     $('pKodeWrap').classList.toggle('hidden', !config.kode);
-    $('aSaveAccount').parentElement.classList.toggle('hidden', !!(config.pwKetua && config.pwSekretaris));
+    $('aSaveAccount').parentElement.classList.toggle('hidden', !!config.pwKetua);
     const is = $('aIstilah');
     is.oninput = ()=> is.dataset.ubah = '1';
     if(!is.dataset.ubah) is.value = config.istilah || '';
@@ -1872,10 +1872,12 @@ var firebaseConfig = {
   }
 
   // ---------- populate instruktur dropdown (peserta) ----------
+  function presensiUmum(){ return { id:'umum', nama: config.sekretaris || 'Sekretaris MKPS', aktif:true }; }
   function renderPesertaInstrOptions(){
     const sel = document.getElementById('pInstruktur');
     const currentVal = sel.value;
-    const aktif = config.instruktur.filter(i=>i.aktif);
+    let aktif = config.instruktur.filter(i=>i.aktif);
+    if(!aktif.length) aktif = [presensiUmum()];
     sel.innerHTML = `<option value="">Pilih ${roleLabelLower()} aktif…</option>` +
       aktif.map(i=>{
         const win = checkAbsenWindow(i);
@@ -1889,6 +1891,7 @@ var firebaseConfig = {
     if(currentVal && aktif.some(i=>i.id===currentVal)){
       sel.value = currentVal;
     }
+    if(aktif.length === 1) sel.value = aktif[0].id;
     pInstrPrevVal = sel.value;
     updatePesertaMateriPinUI();
   }
@@ -2028,7 +2031,7 @@ var firebaseConfig = {
       msgEl.innerHTML = '<div class="msg err">Kode Presensi kosong atau salah. Minta kode ke Admin.</div>';
       return;
     }
-    const selectedInstr = config.instruktur.find(i=>i.id===instrId);
+    const selectedInstr = instrId === 'umum' ? presensiUmum() : config.instruktur.find(i=>i.id===instrId);
     const win = checkAbsenWindow(selectedInstr);
     if(!win.ok){
       msgEl.innerHTML = `<div class="msg err">${escapeHtml(win.reason)}</div>`;
@@ -2064,7 +2067,7 @@ var firebaseConfig = {
       return;
     }
 
-    const instr = config.instruktur.find(i=>i.id===instrId);
+    const instr = selectedInstr;
     // Kalau peserta ini SUDAH PERNAH presensi di sesi sekretaris yang sama, jangan buat
     // rekaman baru — timpa rekaman lamanya (pakai id & key storage yang sama) supaya
     // tidak ada data ganda meskipun peserta mengulang/mengoreksi sebagian datanya.
@@ -2107,6 +2110,7 @@ var firebaseConfig = {
     document.getElementById('pInstansi').value = '';
     document.getElementById('pJabatan').value = '';
     document.getElementById('pInstruktur').value = '';
+    renderPesertaInstrOptions();
     document.getElementById('pPin').value = '';
     updatePesertaMateriPinUI();
     ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -2591,6 +2595,9 @@ var firebaseConfig = {
       const el = document.getElementById(id); el.value = '';
       sembunyi(el, ya); sembunyi(el.previousElementSibling, ya);
     });
+    // akun Sekretaris di Admin sudah ditiadakan
+    ['aPwSekretaris'].forEach(id=>{ const el = document.getElementById(id); sembunyi(el, true); sembunyi(el.previousElementSibling, true); });
+    sembunyi(document.getElementById('aSaveAccount').parentElement, adminPeran === 'ketua');
   }
 
   document.getElementById('aEnter').addEventListener('click', async ()=>{
@@ -2599,13 +2606,11 @@ var firebaseConfig = {
     const validEmail = (config.adminEmail || '').trim().toLowerCase();
 
     await loadConfig();
-    const duaAkun = config.pwKetua && config.pwSekretaris;
     const cocok = (email === 'ketua' && config.pwKetua && pass === config.pwKetua)
-      || (email === 'sekretaris' && config.pwSekretaris && pass === config.pwSekretaris)
-      || (!duaAkun && email && email === validEmail && pass === config.adminPassword);
+      || (!config.pwKetua && email && email === validEmail && pass === config.adminPassword);
     if(cocok){
       adminAuthed = true;
-      adminPeran = (email === 'ketua' || email === 'sekretaris') ? email : 'utama';
+      adminPeran = email === 'ketua' ? 'ketua' : 'utama';
       terapkanPeran();
       document.getElementById('adminLoginCard').classList.add('hidden');
       document.getElementById('adminPanel').classList.remove('hidden');
@@ -3266,7 +3271,7 @@ var firebaseConfig = {
       await window.storage.set('app-config', JSON.stringify(baru), true);
       config = baru;
       k.value = sk.value = '';
-      msg.textContent = baru.pwKetua && baru.pwSekretaris ? 'Tersimpan. Sekarang hanya ketua dan sekretaris yang bisa masuk sebagai Admin.' : 'Tersimpan. Isi juga kata sandi yang satunya.';
+      msg.textContent = 'Tersimpan. Sekarang hanya Ketua yang bisa masuk sebagai Admin.';
     }catch(e){ msg.textContent = 'Gagal menyimpan. Periksa koneksi lalu coba lagi.'; }
   };
 
@@ -3354,6 +3359,62 @@ var firebaseConfig = {
     else renderInstrSelect();
     if(adminAuthed) renderAdminPanel();
   }
+
+  // ================= Admin hanya Ketua; fitur Sekretaris ada di menu Sekretaris =================
+  const ISI_SEK = {
+    kegiatan:['sKegiatan','sTanggal','sSesi','sPemimpin','sSekretaris','sTempat','sJam'],
+    agenda:['sAgenda'], kode:['sKode']
+  };
+
+  (function(){
+    const $id = id=> document.getElementById(id);
+    const isian = (id,label)=> `<label>${label}</label><input type="text" id="${id}" autocomplete="off">`;
+    const tombol = (id,teks,gaya='btn-gold')=> `<button type="button" class="btn ${gaya}" id="${id}" style="margin-top:10px">${teks}</button>`;
+    $id('instrPanel').insertAdjacentHTML('afterbegin', `<div class="card" id="sCard"><h2>Data Rapat</h2><div class="sub">Ubah hanya jika ada yang perlu diperbaiki.</div>
+      ${isian('sKegiatan','Nama Kegiatan')}${isian('sTanggal','Tanggal')}${isian('sSesi','Sesi')}${isian('sPemimpin','Nama Ketua MKPS')}${isian('sSekretaris','Nama Sekretaris MKPS')}${isian('sTempat','Tempat Kegiatan')}${isian('sJam','Jam Kegiatan')}
+      ${tombol('sSimpanKegiatan','Simpan Data Kegiatan')}
+      <label>Agenda: Tanggal | Jam | Sesi | Materi | Tempat (satu baris per sesi)</label><textarea id="sAgenda" rows="5" style="width:100%;font:inherit"></textarea>
+      ${tombol('sSimpanAgenda','Simpan Agenda')}
+      ${isian('sKode','Kode Presensi Peserta')}${tombol('sSimpanKode','Simpan Kode')}
+      <div class="sub" id="sMsg"></div>
+      ${tombol('sCsv','Unduh Daftar Hadir Lengkap (CSV)','btn-ghost')}${tombol('sPdf','Unduh Daftar Hadir Lengkap (PDF)','btn-ghost')}</div>`);
+
+    function isiForm(){
+      const nilai = { sKegiatan:config.kegiatan, sTanggal:config.tanggal, sSesi:sesiSaja(), sPemimpin:config.pemimpin,
+        sSekretaris:config.sekretaris, sTempat:config.tempat, sJam:config.jam || JAM, sKode:config.kode,
+        sAgenda:agendaList().map(a=>[a.tanggal,a.jam,a.sesi,a.materi,a.tempat].join(' | ')).join('\n') };
+      Object.entries(nilai).forEach(([id,v])=>{ if(!$id(id).dataset.ubah) $id(id).value = v || ''; });
+    }
+    async function segarkan(){ await loadConfig(); isiForm(); }
+
+    async function simpan(nama, ubah){
+      await loadConfig();
+      ubah();
+      await saveConfig();
+      ISI_SEK[nama].forEach(id=> delete $id(id).dataset.ubah);
+      renderHeader(); renderDashboard(); isiForm();
+      $id('sMsg').textContent = 'Tersimpan.';
+    }
+    const v = id=> $id(id).value.trim();
+    $id('sSimpanKegiatan').onclick = ()=> simpan('kegiatan', ()=> Object.assign(config, {
+      kegiatan: v('sKegiatan') || DEFAULT_CONFIG.kegiatan, tanggal: v('sTanggal') || '-', sesi: v('sSesi') || '-',
+      pemimpin: v('sPemimpin'), sekretaris: v('sSekretaris'), tempat: v('sTempat'), jam: v('sJam') }));
+    $id('sSimpanAgenda').onclick = ()=> simpan('agenda', ()=>{
+      config.agenda = $id('sAgenda').value.split('\n').filter(b=>b.trim()).map(b=>{
+        const [tanggal='', jam='', sesi='', materi='', tempat=''] = b.split('|').map(t=>t.trim());
+        return {id:[tanggal,jam,sesi].join('_').toLowerCase(), tanggal, jam, sesi, materi, tempat};
+      });
+    });
+    $id('sSimpanKode').onclick = ()=> simpan('kode', ()=>{ config.kode = v('sKode'); });
+    $id('sCsv').onclick = ()=>{ $id('aFilterInstr').value = ''; $id('aExportAll').click(); };
+    $id('sPdf').onclick = ()=>{ $id('aFilterInstr').value = ''; $id('aExportPdf').click(); };
+    Object.values(ISI_SEK).flat().forEach(id=> $id(id).oninput = ()=> $id(id).dataset.ubah = '1');
+
+    ['instrPanel'].forEach(id=> new MutationObserver(()=>{
+      if(!$id(id).classList.contains('hidden')) segarkan();
+    }).observe($id(id), {attributes:true, attributeFilter:['class']}));
+    window.addEventListener('data-berubah', segarkan);
+  })();
 
   async function init(){
     await loadConfig();
