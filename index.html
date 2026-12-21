@@ -1680,6 +1680,8 @@ var firebaseConfig = {
     ['dashboard','peserta','instruktur','admin'].forEach(t=>{
       document.getElementById('tab-'+t).classList.toggle('hidden', t!==name);
     });
+    // ukur ulang kotak tanda tangan setelah tab terlihat (saat tersembunyi ukurannya 0)
+    requestAnimationFrame(()=> window.dispatchEvent(new Event('resize')));
   }
   document.querySelectorAll('.tab-btn, .nav-btn').forEach(b=>{
     b.addEventListener('click', ()=> switchTab(b.dataset.tab));
