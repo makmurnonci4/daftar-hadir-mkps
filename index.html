@@ -2630,10 +2630,7 @@ var firebaseConfig = {
   });
 
   function renderAdminForm(){
-    document.getElementById('aKegiatan').value = config.kegiatan || '';
-    document.getElementById('aTanggal').value = config.tanggal || '';
-    document.getElementById('aSesi').value = sesiSaja();
-    [['aPemimpin',config.pemimpin],['aSekretaris',config.sekretaris],['aTempat',config.tempat],['aJam',config.jam||JAM]].forEach(([id,v])=>{
+    [['aKegiatan',config.kegiatan],['aTanggal',config.tanggal],['aSesi',sesiSaja()],['aPemimpin',config.pemimpin],['aSekretaris',config.sekretaris],['aTempat',config.tempat],['aJam',config.jam||JAM]].forEach(([id,v])=>{
       const el = document.getElementById(id);
       el.oninput = ()=> el.dataset.ubah = '1';
       if(!el.dataset.ubah) el.value = v || '';
@@ -2760,7 +2757,7 @@ var firebaseConfig = {
     config.tanggal = tanggalVal;
     config.sesi = sesiVal;
     await saveConfig();
-    ['aPemimpin','aSekretaris','aTempat','aJam'].forEach(id=> delete document.getElementById(id).dataset.ubah);
+    ['aKegiatan','aTanggal','aSesi','aPemimpin','aSekretaris','aTempat','aJam'].forEach(id=> delete document.getElementById(id).dataset.ubah);
     renderHeader();
     const msg = document.createElement('div');
     msg.className = 'msg ok'; msg.textContent = 'Data kegiatan tersimpan.';
@@ -3357,7 +3354,7 @@ var firebaseConfig = {
     renderPesertaMasterOptions();
     if(!document.getElementById('instrPanel').classList.contains('hidden')) renderInstrPanel();
     else renderInstrSelect();
-    if(adminAuthed) renderAdminPanel();
+    if(adminAuthed){ renderAdminForm(); renderAdminPanel(); }
   }
 
   // ================= Admin hanya Ketua; fitur Sekretaris ada di menu Sekretaris =================
@@ -3393,6 +3390,7 @@ var firebaseConfig = {
       await saveConfig();
       ISI_SEK[nama].forEach(id=> delete $id(id).dataset.ubah);
       renderHeader(); renderDashboard(); isiForm();
+      if(adminAuthed) renderAdminForm();
       $id('sMsg').textContent = 'Tersimpan.';
     }
     const v = id=> $id(id).value.trim();
